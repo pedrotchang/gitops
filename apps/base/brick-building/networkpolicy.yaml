@@ -58,6 +58,10 @@ spec:
         - matchName: api.massive.com
         - matchName: www.sec.gov
         - matchName: api.anthropic.com
+        # Web Push: alerts to the devices that turned them on (Chrome/Vivaldi, Apple, Firefox).
+        - matchName: fcm.googleapis.com
+        - matchName: web.push.apple.com
+        - matchName: updates.push.services.mozilla.com
       toPorts:
         - ports:
             - port: "443"
