@@ -1,0 +1,13 @@
+# The class recordings' audio (19 files, NN.m4a, about 340 MB), read-only to the app.
+# Made by tools/class/encode.ts in the app repo and copied onto the volume by hand.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: brick-building-class-audio
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 1Gi

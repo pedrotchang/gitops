@@ -29,7 +29,7 @@ spec:
       containers:
         - name: brick-building
           # Published by pedrotchang/brick-building CI via platform-infrastructure/actions build-and-push.
-          image: forgejo.seyzahl.com/platform-infrastructure/brick-building:591f76ab9187fac9f1ba438021269bee45ca75d4@sha256:1f11d0c411ae1de27fa6e588e036cfc9d0fab4d7b11cd5983d9983caad9ef2a6
+          image: forgejo.seyzahl.com/platform-infrastructure/brick-building:9be7ff780c775cbac3097711ccb64290e49985d8@sha256:676ee9d89f94254334615c2b9f72568d8c3adfe7a63f6723c10da81cfdbfd990
           env:
             - name: NODE_ENV
               value: production
@@ -50,6 +50,9 @@ spec:
               value: require
             - name: PGCHANNELBINDING
               value: require
+            # The class recordings (pvc-class-audio.yaml).
+            - name: CLASS_AUDIO_DIR
+              value: /data/class-audio
           envFrom:
             - secretRef:
                 name: brick-building-db-creds
@@ -89,6 +92,13 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: class-audio
+              mountPath: /data/class-audio
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: class-audio
+          persistentVolumeClaim:
+            claimName: brick-building-class-audio
+            readOnly: true
