@@ -13,6 +13,10 @@ spec:
   discoveryFilters:
     - "platform-infrastructure/gitops-platform"
     - "platform-infrastructure/custom-images"
+    # Media apps (sonarr, radarr, prowlarr, bazarr, seerr, qbittorrent,
+    # gluetun...) live here. Dropped by the 2026-06-13 allowlist and never
+    # re-added after the org move, so they sat untracked for months.
+    - "platform-infrastructure/gitops-private"
   extraEnvFrom:
     - secretRef:
         name: renovate-env
