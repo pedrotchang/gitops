@@ -4,7 +4,7 @@ metadata:
   name: headscale
   namespace: headscale
 spec:
-  version: "v0.28.0"
+  version: "v0.29.8"
   replicas: 1
   config:
     server_url: https://headscale.seyzahl.com
@@ -12,9 +12,12 @@ spec:
     grpc_listen_addr: 0.0.0.0:50443
     grpc_allow_insecure: true
     disable_check_updates: true
-    # Persisted CRD default from operator <0.6. Listed here so Flux owns it and
-    # can delete it on the 0.29 bump (headscale 0.29 refuses to start with it).
-    randomize_client_port: false
+    node:
+      # "0" = a login never expires (Pedro, 2026-11-17). With 180d, family
+      # devices silently dropped off the VPN twice a year. Only applies to new
+      # logins; existing nodes' expiry was cleared in the DB at the same time.
+      # Was oidc.expiry before headscale 0.29 (that key is now fatal).
+      expiry: "0"
     database:
       type: postgres
       postgres:
@@ -88,10 +91,6 @@ spec:
         - openid
         - profile
         - email
-      # "0" = a login never expires (Pedro, 2026-11-17). With 180d, family
-      # devices silently dropped off the VPN twice a year. Only applies to new
-      # logins; existing nodes' expiry was cleared in the DB at the same time.
-      expiry: "0"
     policy:
       mode: database
   acl_policy:
