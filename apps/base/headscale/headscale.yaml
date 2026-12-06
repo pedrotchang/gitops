@@ -4,7 +4,7 @@ metadata:
   name: headscale
   namespace: headscale
 spec:
-  version: "v0.26.0"
+  version: "v0.27.1"
   replicas: 1
   config:
     server_url: https://headscale.seyzahl.com
@@ -12,6 +12,9 @@ spec:
     grpc_listen_addr: 0.0.0.0:50443
     grpc_allow_insecure: true
     disable_check_updates: true
+    # Persisted CRD default from operator <0.6. Listed here so Flux owns it and
+    # can delete it on the 0.29 bump (headscale 0.29 refuses to start with it).
+    randomize_client_port: false
     database:
       type: postgres
       postgres:
