@@ -5,9 +5,11 @@ metadata:
   namespace: flux-system
 spec:
   interval: 5m
+  # Push with Flux's own SSH deploy key (write access, allowed through main's protection as a deploy key):
+  # the token-based flux-system-push source pushed as a user, which protected main rejects.
   sourceRef:
     kind: GitRepository
-    name: flux-system-push
+    name: flux-system
   git:
     checkout:
       ref:
