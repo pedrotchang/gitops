@@ -16,6 +16,10 @@ spec:
     type: Recreate
   template:
     metadata:
+      annotations:
+        # The runner reads config.yaml only at startup and the ConfigMap is a
+        # plain resource (no hash suffix), so bump this whenever it changes.
+        forgejo-runner/config-revision: "2026-12-06-job-limits"
       labels:
         app: forgejo-runner
         app.kubernetes.io/name: forgejo-runner

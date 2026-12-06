@@ -31,6 +31,18 @@ data:
     container:
       network: host
       privileged: false
-      options:
-      valid_volumes: []
+      # Job containers land in a top-level `docker` cgroup on the node (DinD is
+      # privileged, so it shares the host cgroup namespace). That puts them
+      # outside this pod's limits and out of Kubernetes' sight. Uncapped, the
+      # image-mirror scans peaked at 5.2 GiB and kept the NVMe etcd shares ~64%
+      # busy, so control-plane leases expired and Talos OOM-killed Authentik and
+      # Immich (2026-12-06). These caps apply per job container. buildx builds
+      # run in their own BuildKit container and are unaffected.
+      # The trivy-db / grype-db named volumes keep the scanner databases between
+      # jobs: one download per mirror run instead of one per image. The prune
+      # sidecar's `docker system prune` leaves volumes alone.
+      options: "--memory=2g --memory-swap=2g --device-read-bps=/dev/nvme0n1:60mb --device-write-bps=/dev/nvme0n1:30mb -v trivy-db:/root/.cache/trivy -v grype-db:/root/.cache/grype"
+      valid_volumes:
+        - trivy-db
+        - grype-db
       docker_host: tcp://localhost:2375
