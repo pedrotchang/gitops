@@ -24,7 +24,7 @@ spec:
     spec:
       containers:
         - name: headplane
-          image: ghcr.io/tale/headplane:0.6.3
+          image: ghcr.io/tale/headplane:0.8.2
           ports:
             - containerPort: 3000
               name: http
