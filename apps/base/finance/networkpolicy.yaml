@@ -50,10 +50,11 @@ spec:
         - ports:
             - port: "5432"
               protocol: TCP
-    # SimpleFIN bridge (bank sync), Frankfurter (exchange rates), Anthropic.
+    # Plaid and SimpleFIN bridge (bank sync), Frankfurter (exchange rates), Anthropic.
     - toFQDNs:
         - matchName: simplefin.org
         - matchPattern: "*.simplefin.org"
+        - matchName: production.plaid.com
         - matchName: api.frankfurter.dev
         - matchName: api.anthropic.com
       toPorts:
