@@ -29,7 +29,7 @@ spec:
       containers:
         - name: finance
           # Published by family/finance CI via platform-infrastructure/actions build-and-push.
-          image: forgejo.seyzahl.com/platform-infrastructure/finance:f7ee6016087eedff2314e69871a8b4eeea203d43@sha256:6ffb209ed54a2d31843a9446e9f1e82791b036630676e0c12ca167c857e7df31
+          image: forgejo.seyzahl.com/platform-infrastructure/finance:994f806c09a5927bc8406911ba040accac7b3703@sha256:bdb52a0cb9aaa5ab3a758cf19ca409b94c929ef2c4bb962564417d006e4b0f33
           env:
             - name: NODE_ENV
               value: production
@@ -53,6 +53,9 @@ spec:
             # Defense in depth behind the Authentik policy: the household only.
             - name: ALLOWED_USERS
               value: seyza,hanna
+            # Bank links through Plaid (keys in finance-app-secrets).
+            - name: PLAID_ENV
+              value: production
           envFrom:
             - secretRef:
                 name: finance-db-creds
