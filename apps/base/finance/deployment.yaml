@@ -29,7 +29,7 @@ spec:
       containers:
         - name: finance
           # Published by family/finance CI via platform-infrastructure/actions build-and-push.
-          image: forgejo.seyzahl.com/platform-infrastructure/finance:574013ad110599ab6a52ff053e93af7b10a6b97f@sha256:5950297e2912184937ab4e8df1079e143c77e934a9013addfc5829e4226d995d
+          image: forgejo.seyzahl.com/platform-infrastructure/finance:7733a588c0591004c4868560ee09162e6e1e3bf1@sha256:b8960140d500dc1841406af3f465c128ace42db3f3e6755cceba0add8b3e9d38
           env:
             - name: NODE_ENV
               value: production
