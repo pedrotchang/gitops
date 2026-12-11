@@ -17,7 +17,7 @@ spec:
       repository: nextcloud
       # Pinned: a floating `stable` jumped 32→34 on reschedule (2026-10-04),
       # which Nextcloud refuses. Bump one major at a time.
-      tag: 34.0.4-apache
+      tag: 34.0.7-apache
 
     nextcloud:
       host: nextcloud.seyzahl.com
