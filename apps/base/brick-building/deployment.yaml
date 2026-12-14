@@ -29,7 +29,7 @@ spec:
       containers:
         - name: brick-building
           # Published by pedrotchang/brick-building CI via platform-infrastructure/actions build-and-push.
-          image: forgejo.seyzahl.com/platform-infrastructure/brick-building:af81d24c29464076e622f47330491a40aba6cb83@sha256:d23cfbde3269907bad2566a4880af16c3d3d3cbb17f097df423164e0c25b5829
+          image: forgejo.seyzahl.com/platform-infrastructure/brick-building:8a09e812d87a5da8d1457647d64810a2140ae9c2@sha256:deec9b7679ac4b72fbe8a65262921640a08faabd8f823e52a9130ae40f13efbc
           env:
             - name: NODE_ENV
               value: production
