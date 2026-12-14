@@ -50,13 +50,14 @@ spec:
         - ports:
             - port: "5432"
               protocol: TCP
-    # Schwab, Alpaca (news + market calendar), Massive (closes), SEC EDGAR, Anthropic.
+    # Schwab, Alpaca (news + market calendar), Massive (closes), SEC EDGAR (+ its XBRL frames for the sector leader), Anthropic.
     - toFQDNs:
         - matchName: api.schwabapi.com
         - matchName: api.alpaca.markets
         - matchName: data.alpaca.markets
         - matchName: api.massive.com
         - matchName: www.sec.gov
+        - matchName: data.sec.gov
         - matchName: api.anthropic.com
         # Web Push: alerts to the devices that turned them on (Chrome/Vivaldi, Apple, Firefox).
         - matchName: fcm.googleapis.com
