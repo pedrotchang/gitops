@@ -66,7 +66,7 @@ From the Mac with admin AWS credentials (SSO) and docker:
 ```bash
 # 1. rclone config from pass (crypt over S3, admin creds via env_auth)
 export RCLONE_CONFIG_S3_TYPE=s3 RCLONE_CONFIG_S3_PROVIDER=AWS RCLONE_CONFIG_S3_ENV_AUTH=true RCLONE_CONFIG_S3_REGION=us-west-1
-export RCLONE_CONFIG_ICE_TYPE=crypt RCLONE_CONFIG_ICE_REMOTE=s3:seyzahl-vault-archive/vaultwarden
+export RCLONE_CONFIG_ICE_TYPE=crypt RCLONE_CONFIG_ICE_REMOTE=s3:seyzahl-vault-archive/vaultwarden/
 export RCLONE_CONFIG_ICE_PASSWORD=$(rclone obscure "$(pass show vault.seyzahl.com/glacier-crypt | head -1)")
 export RCLONE_CONFIG_ICE_PASSWORD2=$(rclone obscure "$(pass show vault.seyzahl.com/glacier-crypt | sed -n 's/^salt: //p')")
 eval "$(aws configure export-credentials --format env)"

@@ -126,8 +126,11 @@ spec:
                   value: "true"
                 - name: RCLONE_CONFIG_ICE_TYPE
                   value: crypt
+                # Trailing slash matters: without it rclone HEADs/LISTs the
+                # prefix to see whether it is a file, gets 403 from the
+                # PutObject-only key, and aborts ("destination is a file").
                 - name: RCLONE_CONFIG_ICE_REMOTE
-                  value: s3:seyzahl-vault-archive/vaultwarden
+                  value: s3:seyzahl-vault-archive/vaultwarden/
                 - name: RCLONE_CONFIG_ICE_FILENAME_ENCRYPTION
                   value: standard
                 - name: AWS_ACCESS_KEY_ID
