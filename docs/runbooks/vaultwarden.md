@@ -14,18 +14,38 @@ Use the official Bitwarden apps / browser extensions → *Self-hosted* → serve
 ## Design decisions
 
 - **Headscale-only.** external-dns `excludeDomains` + headscale `extra_records`, no Cloudflare tunnel. Clients keep an offline, encrypted copy of the vault, so autofill works without the VPN; syncing and logging in on a new device need it.
-- **Local accounts + 2FA, no SSO.** The vault must not depend on authentik (and authentik's own admin credentials live in the vault). The master password decrypts the vault either way.
+- **Local accounts + 2FA, no SSO.** The vault must not depend on authentik (and authentik's own admin credentials live in the vault). SSO would only replace the *login* step; the master password still decrypts the vault, so it can't make sign-in passwordless — passkeys can (below).
 - **Invite-only.** `SIGNUPS_ALLOWED=false`. No SMTP is configured: an email invited from `/admin` can register directly, and organization invites are accepted automatically (the org admin still *confirms* the member).
 - **Egress locked to Postgres.** No icon downloads (`DISABLE_ICON_DOWNLOAD`), no push relay, no SMTP. Mobile apps sync on open / pull-to-refresh instead of instant push.
 - **Env is the config source of truth.** Saving settings in `/admin` writes `/data/config.json`, which *overrides* env vars. Change settings in git, not in the panel; if the panel was used, delete `config.json` to return to git.
 
 ## Onboarding (once)
 
+Goal: nobody types a password day to day. The master password is a long random
+passphrase kept in `pass` (break-glass only); devices unlock with Face ID / Touch ID / PIN,
+and passkey sign-in replaces it entirely once released (see below).
+
 1. Open https://vault.seyzahl.com/admin, paste the token from `pass show vault.seyzahl.com/admin-token`.
 2. *Users → Invite user* for each person, then register at https://vault.seyzahl.com with that email.
-3. Each person: *Settings → Security → Two-step login* → passkey / authenticator app. Save the recovery code offline.
+   Pedro's master password: `pass -c vault.seyzahl.com/pedro` (paste, never type). Hanna picks/stores her own
+   (or a generated one in her own password store), so her vault stays hers.
+3. Each person: *Settings → Security → Keys* → KDF **Argon2id**; *Two-step login* → passkey / authenticator app.
+   Save the recovery code offline.
+4. In every Bitwarden app: *Settings → Account security* → **Unlock with biometrics** (and/or PIN). After the
+   first login on a device the master password is never asked again unless you log out.
 4. Optional family sharing: create an Organization, invite the other account, then confirm them.
 5. Import from 1Password: in 1Password *File → Export* → **1PUX**; in the web vault *Tools → Import data* → format **1Password (1pux)**. Delete the export file afterwards (it is plaintext).
+
+## Passkey sign-in (pending upstream release)
+
+Upstream merged *Log in with passkey* with PRF vault unlock on 2026-11-30 (PR #7968); 1.37.5 predates it.
+Renovate's `vaultwarden/server` PR carries a `passkey-login` label and a reminder. When a release includes it:
+1. Manual CNPG backup (`docs/backups.md` §3), merge the Renovate PR, reconcile.
+2. Each person, in the web vault: *Settings → Security → Master password → Log in with passkey* → register a
+   PRF-capable passkey (iCloud Keychain on iOS 18+/macOS 15+, YubiKey 5, Google Password Manager) and turn on
+   **Use for vault encryption**. Register two (phone + YubiKey) so losing one device isn't a lockout.
+3. Sign in with the passkey from then on; the master password stays in `pass` as the recovery key.
+Note: passkey login skips account 2FA by design, and `SSO_ONLY` would disable it — don't enable authentik SSO-only.
 
 ## Backup layers
 

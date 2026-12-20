@@ -121,6 +121,18 @@
       "addLabels": [
         "stateful-major-review"
       ]
+    },
+    {
+      "description": "Vaultwarden: the household password manager. Upstream merged passwordless 'Log in with passkey' + PRF vault unlock (dani-garcia/vaultwarden PR #7968, 2026-11-30) after 1.37.5; the first release that contains it is the go-ahead to enable passkey sign-in (docs/runbooks/vaultwarden.md).",
+      "matchPackageNames": [
+        "vaultwarden/server"
+      ],
+      "addLabels": [
+        "passkey-login"
+      ],
+      "prBodyNotes": [
+        "**Passkey sign-in check:** if these release notes include *Log in with passkey* (upstream PR #7968), merge this, then follow *Passkey sign-in* in `docs/runbooks/vaultwarden.md`. Take a fresh CNPG backup first (DB migrations are forward-only)."
+      ]
     }
   ]
 }
