@@ -1,0 +1,24 @@
+# Continuous WAL archive + daily base backups, kept 7 days (point-in-time
+# recovery to any moment in the last week). Long-term copies are the monthly
+# encrypted dump in S3 Glacier Deep Archive (apps/base/vaultwarden/archive-*).
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: vaultwarden-aws-store
+  namespace: vaultwarden
+spec:
+  retentionPolicy: "7d"
+  configuration:
+    destinationPath: s3://seyzahl-cnpg-backups/vaultwarden
+    endpointURL: https://s3.us-west-1.amazonaws.com
+    s3Credentials:
+      accessKeyId:
+        name: aws-backup-creds
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: aws-backup-creds
+        key: SECRET_ACCESS_KEY
+    wal:
+      compression: gzip
+    data:
+      compression: gzip

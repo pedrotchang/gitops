@@ -1,0 +1,50 @@
+# Locked down both ways.
+# In: the Cilium gateway (vault.seyzahl.com, Headscale-only) and this node's
+# kubelet for probes.
+# Out: DNS and the app's own Postgres on the data cluster, nothing else. No
+# icon fetching, no push relay, no SMTP: a compromised server or dependency
+# cannot phone home. A new integration needs its host added here.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vaultwarden
+spec:
+  endpointSelector:
+    matchLabels:
+      app: vaultwarden
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Kubelet httpGet probes.
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Postgres (CNPG on the data cluster); TLS with channel binding, see secrets.yaml.
+    - toFQDNs:
+        - matchName: vaultwarden-pg.seyzahl.com
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP

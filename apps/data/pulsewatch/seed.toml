@@ -105,6 +105,13 @@ target = "https://brick-building.seyzahl.com/"
 connect_to = "192.168.4.221"
 public = false
 
+# /alive answers only when Vaultwarden can reach its Postgres.
+[[check]]
+name = "Vaultwarden"
+kind = "http"
+target = "https://vault.seyzahl.com/alive"
+connect_to = "192.168.4.221"
+
 # ---- Databases (CNPG load balancers on the data cluster) ----
 [[check]]
 name = "Forgejo DB"
@@ -154,6 +161,12 @@ group = "Databases"
 kind = "tcp"
 target = "brick-building-pg.seyzahl.com:5432"
 public = false
+
+[[check]]
+name = "Vaultwarden DB"
+group = "Databases"
+kind = "tcp"
+target = "vaultwarden-pg.seyzahl.com:5432"
 
 # ---- Infrastructure ----
 [[check]]

@@ -1,0 +1,39 @@
+# The ice-archive job: no ingress at all. Out: DNS, its Postgres, S3 in
+# us-west-1 (the archive bucket), and status.seyzahl.com for the heartbeat.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vaultwarden-ice-archive
+spec:
+  endpointSelector:
+    matchLabels:
+      app: vaultwarden-ice-archive
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: vaultwarden-pg.seyzahl.com
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: s3.us-west-1.amazonaws.com
+        - matchName: seyzahl-vault-archive.s3.us-west-1.amazonaws.com
+        - matchName: status.seyzahl.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

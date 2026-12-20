@@ -11,6 +11,7 @@ excludeDomains:
   - git.seyzahl.com
   - brick-building.seyzahl.com
   - finance.seyzahl.com
+  - vault.seyzahl.com
   # Private-repo hosts — Headscale-only, must never appear in public DNS. The
   # per-route external-dns exclude annotation is NOT honored for the
   # gateway-httproute source, so exclusion must live here.
