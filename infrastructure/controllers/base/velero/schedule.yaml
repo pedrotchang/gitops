@@ -32,6 +32,7 @@ spec:
       - media
       - monitoring
       - nextcloud
+      - vaultwarden
     snapshotVolumes: false
     resourcePolicy:
       kind: configmap

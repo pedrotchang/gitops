@@ -1,0 +1,15 @@
+# /data holds attachments, Sends, the JWT signing key (rsa_key*) and any
+# admin-panel overrides (config.json). The vault itself is in Postgres.
+# truenas-iscsi: survives losing the node, and Velero's stateful-daily
+# schedule file-backs it up (its policy opts in local-path + truenas-iscsi).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vaultwarden-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: truenas-iscsi
+  resources:
+    requests:
+      storage: 1Gi

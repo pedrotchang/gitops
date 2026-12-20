@@ -1,0 +1,206 @@
+# Monthly "ice" archive: pg_dump + /data (attachments, Sends, keys) -> one
+# tarball -> rclone crypt (encrypted contents AND names) -> S3 Glacier Deep
+# Archive. Kept 1 year by the bucket's lifecycle rule. This is the long-term
+# layer under the 7-day CNPG WAL/base backups and the 7-day Velero copy of /data.
+# Restore: docs/runbooks/vaultwarden.md. Run now:
+#   kubectl -n vaultwarden create job --from=cronjob/vaultwarden-ice-archive ice-manual-$(date +%s)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vaultwarden-ice-archive
+spec:
+  schedule: "0 5 1 * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app: vaultwarden-ice-archive
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          # Same uid as the app: rsa_key.pem in /data is owner-only.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # 1. Dump the database (verified readable) and pack it with /data.
+            - name: dump
+              # Same major as the server (pg_dump refuses newer servers).
+              image: ghcr.io/cloudnative-pg/postgresql:17.2
+              command:
+                - sh
+                - -ec
+                - |
+                  stamp=$(date -u +%Y-%m-%dT%H%MZ)
+                  mkdir -p /work/stage
+                  pg_dump --format=custom --no-owner --file=/work/stage/vaultwarden.dump
+                  pg_restore --list /work/stage/vaultwarden.dump > /dev/null
+                  tar -C /data -cf /work/stage/data.tar --exclude=./icon_cache --exclude=./tmp .
+                  tar -C /work/stage -czf "/work/vaultwarden-$stamp.tar.gz" vaultwarden.dump data.tar
+                  rm -rf /work/stage
+                  ls -l /work
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: PGHOST
+                  value: vaultwarden-pg.seyzahl.com
+                - name: PGPORT
+                  value: "5432"
+                - name: PGDATABASE
+                  value: vaultwarden
+                - name: PGSSLMODE
+                  value: require
+                - name: PGCHANNELBINDING
+                  value: require
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: vaultwarden-archive
+                      key: PGUSER
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: vaultwarden-archive
+                      key: PGPASSWORD
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+                - name: tmp
+                  mountPath: /tmp
+            # 2. Encrypt + upload. The IAM key can only PutObject, so rclone must
+            #    not HEAD/list: --no-check-dest, no_head, no_check_bucket.
+            - name: upload
+              image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+              command:
+                - sh
+                - -ec
+                - |
+                  export RCLONE_CONFIG_ICE_PASSWORD="$(rclone obscure "$CRYPT_PASSWORD")"
+                  export RCLONE_CONFIG_ICE_PASSWORD2="$(rclone obscure "$CRYPT_SALT")"
+                  unset CRYPT_PASSWORD CRYPT_SALT
+                  for f in /work/vaultwarden-*.tar.gz; do
+                    rclone copyto "$f" "ice:$(basename "$f")" --no-check-dest --retries 3 -v
+                  done
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: RCLONE_CONFIG
+                  value: /tmp/rclone.conf
+                - name: RCLONE_CONFIG_S3_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_S3_PROVIDER
+                  value: AWS
+                - name: RCLONE_CONFIG_S3_ENV_AUTH
+                  value: "true"
+                - name: RCLONE_CONFIG_S3_REGION
+                  value: us-west-1
+                - name: RCLONE_CONFIG_S3_STORAGE_CLASS
+                  value: DEEP_ARCHIVE
+                - name: RCLONE_CONFIG_S3_NO_CHECK_BUCKET
+                  value: "true"
+                - name: RCLONE_CONFIG_S3_NO_HEAD
+                  value: "true"
+                - name: RCLONE_CONFIG_ICE_TYPE
+                  value: crypt
+                - name: RCLONE_CONFIG_ICE_REMOTE
+                  value: s3:seyzahl-vault-archive/vaultwarden
+                - name: RCLONE_CONFIG_ICE_FILENAME_ENCRYPTION
+                  value: standard
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: vaultwarden-archive
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: vaultwarden-archive
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: CRYPT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: vaultwarden-archive
+                      key: CRYPT_PASSWORD
+                - name: CRYPT_SALT
+                  valueFrom:
+                    secretKeyRef:
+                      name: vaultwarden-archive
+                      key: CRYPT_SALT
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          containers:
+            # 3. Only reached when dump + upload succeeded. A missed month turns
+            #    the "Vaultwarden ice archive" heartbeat late on status.seyzahl.com.
+            - name: report
+              image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+              command:
+                - sh
+                - -ec
+                - |
+                  curl -fsS -m 20 --retry 3 -X POST \
+                    -H "Authorization: Bearer $PULSEWATCH_PUSH_KEY" \
+                    "https://status.seyzahl.com/api/push/vaultwarden-ice-archive?name=Vaultwarden%20ice%20archive&group=Backups&every=31d&grace=3d&public=1&at=$(date +%s)"
+              env:
+                - name: PULSEWATCH_PUSH_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: vaultwarden-archive
+                      key: PULSEWATCH_PUSH_KEY
+              resources:
+                requests:
+                  cpu: 5m
+                  memory: 8Mi
+                limits:
+                  memory: 32Mi
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: vaultwarden-data
+            - name: work
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}

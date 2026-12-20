@@ -13,6 +13,7 @@ resources:
   - n8n
   - nextcloud
   - pulsewatch-reporter
+  - vaultwarden
   # - roboflow-immich-analyzer
   - headscale
   # - home

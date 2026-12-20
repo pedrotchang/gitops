@@ -1,0 +1,108 @@
+# Vaultwarden: Bitwarden-compatible server (official Bitwarden apps, browser
+# extensions and web vault). Headscale-only, local accounts + 2FA, no SSO:
+# the vault must not depend on authentik being up.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vaultwarden
+  labels:
+    app: vaultwarden
+spec:
+  replicas: 1
+  # RWO volume: never run two pods against it, even briefly. Clients keep an
+  # offline copy of the vault, so the few seconds of a restart go unnoticed.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: vaultwarden
+  template:
+    metadata:
+      labels:
+        app: vaultwarden
+        policy-type: "app"
+    spec:
+      # The app never talks to the Kubernetes API.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: vaultwarden
+          image: vaultwarden/server:1.37.5@sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f
+          env:
+            - name: DOMAIN
+              value: https://vault.seyzahl.com
+            # Non-root can't bind :80.
+            - name: ROCKET_PORT
+              value: "8080"
+            # Invite-only: accounts are created from /admin (token in pass).
+            # With no SMTP configured, an invited email can register directly
+            # and organization invites are accepted automatically.
+            - name: SIGNUPS_ALLOWED
+              value: "false"
+            - name: INVITATIONS_ALLOWED
+              value: "true"
+            - name: PASSWORD_HINTS_ALLOWED
+              value: "false"
+            - name: SHOW_PASSWORD_HINT
+              value: "false"
+            # Egress is locked to Postgres (see networkpolicy.yaml), so the
+            # server never fetches website icons; clients show a generic one.
+            - name: DISABLE_ICON_DOWNLOAD
+              value: "true"
+            # Cilium's Envoy gateway sets X-Forwarded-For, not X-Real-IP;
+            # needed for correct client IPs in logs and login rate limiting.
+            - name: IP_HEADER
+              value: X-Forwarded-For
+          envFrom:
+            - secretRef:
+                name: vaultwarden-env
+          ports:
+            - name: http
+              containerPort: 8080
+          # /alive takes a DB connection, so Ready means Postgres is reachable.
+          startupProbe:
+            httpGet:
+              path: /alive
+              port: http
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /alive
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /alive
+              port: http
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vaultwarden-data
+        - name: tmp
+          emptyDir: {}

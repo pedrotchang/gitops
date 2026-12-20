@@ -1,0 +1,54 @@
+# Postgres for Vaultwarden (password manager on tachtit). Vault items are
+# end-to-end encrypted by the Bitwarden clients; this database still holds
+# account metadata and 2FA secrets, so it is TLS-only and locked to tachtit.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: vaultwarden-db-tachtit-cnpg-v0
+spec:
+  description: Postgres cluster for Vaultwarden
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.2
+  # Single-node data cluster: a replica would share the same failure domain.
+  instances: 1
+  inheritedMetadata:
+    labels:
+      app: vaultwarden-database
+      policy-type: "database"
+  monitoring:
+    enablePodMonitor: true
+  bootstrap:
+    initdb:
+      database: vaultwarden
+      owner: vaultwarden
+      secret:
+        name: vaultwarden-db-creds
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: vaultwarden-aws-store
+        serverName: vaultwarden-db-tachtit-cnpg-v0
+  postgresql:
+    pg_hba:
+      # TLS only: CNPG's catch-all "host all all all scram-sha-256" comes after
+      # this line, so a login without TLS never reaches it.
+      - hostnossl all all all reject
+  resources:
+    requests:
+      memory: 100Mi
+  storage:
+    size: 2Gi
+  managed:
+    services:
+      disabledDefaultServices: ["ro", "r"]
+      additional:
+        - selectorType: rw
+          serviceTemplate:
+            metadata:
+              name: "vaultwarden-db-lb"
+              labels:
+                cilium-lb-pool: postgres-pool
+              annotations:
+                external-dns.alpha.kubernetes.io/hostname: vaultwarden-pg.seyzahl.com
+            spec:
+              type: LoadBalancer
